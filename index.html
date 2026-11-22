@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Archivo Digital Tramontana</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 </head>
 <body>
   <header>
@@ -18,15 +19,22 @@
       <button id="clear-filters" type="button">Limpiar filtros</button>
     </div>
     <button id="clear-filters" type="button">Limpiar filtros</button>
+    <nav id="views">
+      <button id="view-table" type="button" class="active">Tabla</button>
+      <button id="view-map" type="button">Mapa</button>
+    </nav>
     <p>
       <span id="count"></span>
       <button id="export-csv" type="button">Exportar selección (CSV)</button>
       <button id="export-xml" type="button">Exportar selección (XML)</button>
     </p>
     <div class="table-wrap"><table id="data-table"></table></div>
+    <p id="map-info" hidden></p>
+    <div id="map" hidden></div>
     <aside id="detail" hidden></aside>
   </main>
   <script src="vendor/papaparse.min.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

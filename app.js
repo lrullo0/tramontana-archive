@@ -28,6 +28,7 @@ let sortAsc = true;
 let query = '';
 let filters = {};
 let lang = 'Original';
+let geocache = {};
 
 // Devuelve el valor de la primera clave que empiece por base y contenga la palabra de lang
 function getField(row, base) {
@@ -42,6 +43,10 @@ function getField(row, base) {
 
 // Lee data/index.json y rellena el selector de ficheros
 async function loadIndex() {
+  try {
+    const g = await fetch('data/geocache.json');
+    if (g.ok) geocache = await g.json();
+  } catch (e) { /* sin caché: solo se usan coordenadas del TSV */ }
   const res = await fetch('data/index.json');
   const files = await res.json();
   const select = document.getElementById('file-select');
@@ -156,6 +161,8 @@ function renderTable() {
   });
 
   document.getElementById('count').textContent = filteredRecords.length + ' registros';
+
+  if (currentView === 'map') renderMap();
 }
 
 // Ordena por una columna; segundo clic invierte el orden
@@ -289,6 +296,87 @@ function exportSelectionXml() {
   const rows = getFilteredRecords();
   if (!rows.length) return;
   downloadText('tramontana_seleccion.xml', recordsToXml(rows), 'application/xml');
+}
+
+let currentView = 'table';
+let leafletMap = null;
+let markersLayer = null;
+
+// Convierte "40.73, -8.17" en [lat, lng]; devuelve null si no es una coordenada válida
+function parseCoords(text) {
+  const m = (text || '').match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (!m) return null;
+  const lat = parseFloat(m[1]);
+  const lng = parseFloat(m[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return [lat, lng];
+}
+
+// Cambia entre la vista de tabla y la de mapa
+function setView(view) {
+  currentView = view;
+  document.querySelector('.table-wrap').hidden = (view !== 'table');
+  document.getElementById('map').hidden = (view !== 'map');
+  document.getElementById('map-info').hidden = (view !== 'map');
+  document.getElementById('view-table').classList.toggle('active', view === 'table');
+  document.getElementById('view-map').classList.toggle('active', view === 'map');
+  if (view === 'map') renderMap();
+}
+
+// Dibuja en el mapa los registros filtrados, agrupados por coordenadas
+function renderMap() {
+  if (!leafletMap) {
+    leafletMap = L.map('map');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; colaboradores de OpenStreetMap'
+    }).addTo(leafletMap);
+    markersLayer = L.layerGroup().addTo(leafletMap);
+  }
+  leafletMap.invalidateSize();   // el contenedor estaba oculto
+  markersLayer.clearLayers();
+
+  // Agrupa los registros por coordenadas
+  const groups = new Map();
+  let skipped = 0;
+  getFilteredRecords().forEach(row => {
+    const geoKey = Object.keys(row).find(k => /geolocation|map location|coverage\.spatial/i.test(k));
+    const text = geoKey ? (row[geoKey] || '').trim() : '';
+    let coords = parseCoords(text);
+    if (!coords && geocache[text]) coords = [geocache[text][0], geocache[text][1]];
+    if (!coords) { skipped++; return; }
+    const id = coords.join(',');
+    if (!groups.has(id)) groups.set(id, { coords: coords, rows: [] });
+    groups.get(id).rows.push(row);
+  });
+
+  const bounds = [];
+  groups.forEach(g => {
+    const marker = L.marker(g.coords).addTo(markersLayer);
+    const box = document.createElement('div');
+    const head = document.createElement('strong');
+    head.textContent = g.rows.length + (g.rows.length === 1 ? ' registro' : ' registros');
+    box.appendChild(head);
+    const list = document.createElement('div');
+    list.className = 'popup-list';
+    g.rows.forEach(row => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = getField(row, 'Title') || '(sin título)';
+      b.addEventListener('click', () => showDetail(row));
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+    marker.bindPopup(box);
+    bounds.push(g.coords);
+  });
+
+  if (bounds.length) leafletMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+  else leafletMap.setView([20, 0], 2);
+
+  const shown = getFilteredRecords().length - skipped;
+  document.getElementById('map-info').textContent =
+    shown + ' registros en el mapa' + (skipped ? ' (' + skipped + ' sin coordenadas válidas)' : '');
 }
 
 // Muestra el detalle de un registro
@@ -430,6 +518,8 @@ function initLangSelect() {
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById('export-csv').addEventListener('click', exportSelectionCsv);
   document.getElementById('export-xml').addEventListener('click', exportSelectionXml);
+  document.getElementById('view-table').addEventListener('click', () => setView('table'));
+  document.getElementById('view-map').addEventListener('click', () => setView('map'));
   loadIndex();
   initLangSelect();
 });
