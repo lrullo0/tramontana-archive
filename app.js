@@ -169,6 +169,8 @@ function renderTable() {
     const tr = tbody.insertRow();
     cols.forEach(c => {
       const cell = tr.insertCell();
+      cell.dataset.label = c.label;
+      cell.dataset.col = c.prefix;
       if (c.label === 'Title') {
         cell.textContent = getField(row, 'Title');
       } else {
@@ -178,6 +180,7 @@ function renderTable() {
     tr.addEventListener('click', () => showDetail(row));
   });
 
+  syncSortSelect();
   document.getElementById('count').textContent = filteredRecords.length + ' records';
 
   if (currentView === 'map') renderMap();
@@ -657,3 +660,36 @@ function initMediaModal() {
   });
 }
 document.addEventListener('DOMContentLoaded', initMediaModal);
+
+
+// ---------- Orden en móvil (la cabecera de la tabla se oculta) ----------
+function syncSortSelect() {
+  const sel = document.getElementById('sort-select');
+  if (!sel) return;
+  const sig = cols.map(c => c.key).join('|');
+  if (sel.dataset.sig === sig) return;      // ya está construido para estas columnas
+  sel.dataset.sig = sig;
+  sel.innerHTML = '<option value="">Sort by...</option>';
+  cols.forEach(c => ['asc', 'desc'].forEach(dir => {
+    const o = document.createElement('option');
+    o.value = c.key + '||' + dir;
+    o.textContent = c.label + (dir === 'asc' ? ' \u2191' : ' \u2193');
+    sel.appendChild(o);
+  }));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('sort-select');
+  if (!sel) return;
+  sel.addEventListener('change', () => {
+    if (!sel.value) return;
+    const [key, dir] = sel.value.split('||');
+    sortKey = key;
+    sortAsc = dir === 'asc';
+    records.sort((a, b) => {
+      const r = (a[key] || '').localeCompare(b[key] || '', 'es', { numeric: true, sensitivity: 'base' });
+      return sortAsc ? r : -r;
+    });
+    renderTable();
+  });
+});
