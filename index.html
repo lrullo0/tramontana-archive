@@ -13,9 +13,13 @@
   </header>
   <main>
     <input type="search" id="search-input" placeholder="Buscar...">
-    <div id="filters"></div>
+    <div id="filters">
+      <button id="clear-filters" type="button">Limpiar filtros</button>
+    </div>
+    <button id="clear-filters" type="button">Limpiar filtros</button>
     <p id="count"></p>
     <div class="table-wrap"><table id="data-table"></table></div>
+    <aside id="detail" hidden></aside>
   </main>
   <script src="vendor/papaparse.min.js"></script>
   <script src="app.js"></script>

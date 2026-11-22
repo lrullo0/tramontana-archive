@@ -125,6 +125,7 @@ function renderTable() {
     cols.forEach(c => {
       tr.insertCell().textContent = row[c.key] || '';
     });
+    tr.addEventListener('click', () => showDetail(row));
   });
 
   document.getElementById('count').textContent = filteredRecords.length + ' registros';
@@ -146,6 +147,33 @@ document.getElementById('search-input').addEventListener('input', (e) => {
   query = e.target.value;
   renderTable();
 });
+
+// Conecta el evento 'click' del botón Limpiar filtros
+document.getElementById('clear-filters').addEventListener('click', () => {
+  query = '';
+  document.getElementById('search-input').value = '';
+  filters = {};
+  document.querySelectorAll('#filters select').forEach(s => s.selectedIndex = 0);
+  renderTable();
+});
+
+// Muestra el detalle de un registro
+function showDetail(row) {
+  const aside = document.getElementById('detail');
+  aside.hidden = false;
+
+  const titleKey = cols.find(c => c.key.startsWith('Title'))?.key;
+  const title = titleKey ? row[titleKey] : '';
+
+  aside.innerHTML = `
+    <button id="close-detail">Cerrar</button>
+    <h2>${title}</h2>
+  `;
+
+  document.getElementById('close-detail').addEventListener('click', () => {
+    aside.hidden = true;
+  });
+}
 
 
 document.addEventListener("DOMContentLoaded", loadIndex);
