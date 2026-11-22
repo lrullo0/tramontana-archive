@@ -225,7 +225,8 @@ function xmlElementOf(key) {
 }
 
 // Construye el XML Dublin Core de un registro
-function recordToXml(row) {
+// Devuelve el elemento <record> de un registro, sin cabecera de documento
+function recordElement(row) {
   const lines = [];
   Object.keys(row).forEach(key => {
     const value = (row[key] || '').trim();
@@ -238,14 +239,23 @@ function recordToXml(row) {
 
     const isMulti = MULTI_PREFIXES.some(p => key.startsWith(p));
     const parts = isMulti ? value.split(';').map(s => s.trim()).filter(Boolean) : [value];
-    parts.forEach(p => lines.push('  <' + el + attr + '>' + xmlEscape(p) + '</' + el + '>'));
+    parts.forEach(p => lines.push('    <' + el + attr + '>' + xmlEscape(p) + '</' + el + '>'));
   });
+  return '  <record>\n' + lines.join('\n') + '\n  </record>';
+}
 
-  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<record xmlns:dc="http://purl.org/dc/elements/1.1/" ' +
-    'xmlns:dcterms="http://purl.org/dc/terms/" ' +
-    'xmlns:xml="http://www.w3.org/XML/1998/namespace">\n' +
-    lines.join('\n') + '\n</record>\n';
+const XML_NS = 'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/"';
+
+// XML de un solo registro (lo usa el botón del panel)
+function recordToXml(row) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<records ' + XML_NS + '>\n' +
+    recordElement(row) + '\n</records>\n';
+}
+
+// XML de varios registros
+function recordsToXml(rows) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<records ' + XML_NS + '>\n' +
+    rows.map(recordElement).join('\n') + '\n</records>\n';
 }
 
 // Descarga un texto como fichero
@@ -263,6 +273,22 @@ function exportRecordXml(row) {
   const sigKey = Object.keys(row).find(k => k.startsWith('Signature'));
   const name = (sigKey && row[sigKey] ? row[sigKey] : 'registro').replace(/[^\w.-]/g, '_');
   downloadText(name + '.xml', recordToXml(row), 'application/xml');
+}
+
+// Exporta los registros filtrados a CSV (UTF-8 con BOM para que Excel lea bien los acentos)
+function exportSelectionCsv() {
+  const rows = getFilteredRecords();
+  if (!rows.length) return;
+  const columns = Object.keys(records[0]).filter(k => k !== '__parsed_extra');
+  const csv = Papa.unparse(rows, { columns: columns });
+  downloadText('tramontana_seleccion.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+}
+
+// Exporta los registros filtrados a un único XML
+function exportSelectionXml() {
+  const rows = getFilteredRecords();
+  if (!rows.length) return;
+  downloadText('tramontana_seleccion.xml', recordsToXml(rows), 'application/xml');
 }
 
 // Muestra el detalle de un registro
@@ -402,6 +428,8 @@ function initLangSelect() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById('export-csv').addEventListener('click', exportSelectionCsv);
+  document.getElementById('export-xml').addEventListener('click', exportSelectionXml);
   loadIndex();
   initLangSelect();
 });
