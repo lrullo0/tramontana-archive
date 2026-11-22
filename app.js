@@ -11,6 +11,16 @@ const COLUMNS = [
   { label: 'Tema', prefix: 'Subject / Theme' },
 ];
 
+// Grupos de campos para el detalle
+const DETAIL_GROUPS = [
+  { name: 'Identificación', prefixes: ['Partner', 'Signature', 'Document Type', 'Title'] },
+  { name: 'Descripción', prefixes: ['Description', 'Subject / Theme', 'Second Subject', 'Note'] },
+  { name: 'Lugar y fecha', prefixes: ['Municipality', 'Place', 'Geolocation', 'Year / Date'] },
+  { name: 'Personas', prefixes: ['Creator', 'Contributor', 'Publisher', 'Interviewee'] },
+  { name: 'Derechos y acceso', prefixes: ['Ownership', 'Public', 'License'] },
+  { name: 'Formato y archivo', prefixes: ['Language', 'Digital Format', 'Document Location'] }
+];
+
 let records = [];
 let cols = [];
 let sortKey = null;
@@ -157,6 +167,22 @@ document.getElementById('clear-filters').addEventListener('click', () => {
   renderTable();
 });
 
+// Determina el grupo al que pertenece una clave
+function groupOf(key) {
+  // Si la clave contiene sufijos de tipo, es un campo específico
+  if (key.includes('[Audio]') || key.includes('[Video]') || key.includes('[Image]') || key.includes('[Text]')) {
+    return 'Específicos del tipo';
+  }
+
+  for (const group of DETAIL_GROUPS) {
+    if (group.prefixes.some(prefix => key.startsWith(prefix))) {
+      return group.name;
+    }
+  }
+
+  return 'Otros campos';
+}
+
 // Muestra el detalle de un registro
 function showDetail(row) {
   const aside = document.getElementById('detail');
@@ -181,9 +207,38 @@ function showDetail(row) {
   // Prefijos que indican campos multivalor a separar por ';'
   const multiValuePrefixes = ['Creator', 'Contributor', 'Interviewee', 'Interpreter', 'Direction', 'Registration'];
 
+  // Recopilar campos por grupo
+  const groups = {};
   for (const key of Object.keys(row)) {
     const value = row[key];
     if (value && value.trim() !== '') {
+      const groupName = groupOf(key);
+      if (!groups[groupName]) {
+        groups[groupName] = [];
+      }
+      groups[groupName].push({ key, value });
+    }
+  }
+
+  // Orden de renderizado: DETAIL_GROUPS primero, luego 'Específicos del tipo' y 'Otros campos'
+  const renderOrder = [
+    ...DETAIL_GROUPS.map(g => g.name),
+    'Específicos del tipo',
+    'Otros campos'
+  ];
+
+  for (const groupName of renderOrder) {
+    const fields = groups[groupName];
+    if (!fields || fields.length === 0) continue;
+
+    const section = document.createElement('section');
+    const h3 = document.createElement('h3');
+    h3.textContent = groupName;
+    section.appendChild(h3);
+
+    const groupDl = document.createElement('dl');
+    
+    for (const { key, value } of fields) {
       const dt = document.createElement('dt');
       dt.textContent = key;
       const dd = document.createElement('dd');
@@ -214,11 +269,12 @@ function showDetail(row) {
         dd.textContent = value;
       }
 
-      dl.appendChild(dt);
-      dl.appendChild(dd);
+      groupDl.appendChild(dt);
+      groupDl.appendChild(dd);
     }
+    section.appendChild(groupDl);
+    aside.appendChild(section);
   }
-  aside.appendChild(dl);
 
   aside.hidden = false;
 }

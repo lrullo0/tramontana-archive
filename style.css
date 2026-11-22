@@ -25,3 +25,7 @@ aside { position: fixed; right: 0; width: 420px; height: 100vh; overflow-y: auto
 tbody tr { cursor: pointer; }
 #detail dt { font-weight: 600; font-size: .8rem; color: #456; margin-top: .8rem; }
 #detail dd { margin: .15rem 0 0; word-break: break-word; }
+
+#detail section { margin-top: 1.2rem; padding-top: .6rem; border-top: 1px solid #ddd; }
+#detail h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: #1f3a4d; margin: 0 0 .4rem; }
+#detail dl { margin: 0; }
