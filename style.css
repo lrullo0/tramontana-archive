@@ -101,6 +101,7 @@ main { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
 
 /* Controles */
 input[type="search"], #filters select {
+  margin: 6px 0;
   font: inherit; font-size: .88rem; padding: .5rem .65rem; border: 1px solid var(--line);
   background: var(--surface); color: var(--ink); border-radius: 0;
 }
@@ -113,6 +114,7 @@ main button, #detail button {
   text-transform: uppercase; letter-spacing: 1px;
   padding: .5rem 1rem; border: 1px solid var(--brand); background: transparent;
   color: var(--brand); cursor: pointer; border-radius: 0;
+  margin: 6px 0;
 }
 main button:hover, #detail button:hover { background: var(--brand); color: #f7f7f7; }
 #views button.active { background: var(--brand); color: #f7f7f7; }
@@ -248,3 +250,45 @@ main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
   td::before { flex-basis: 4.6rem; }
   h1 { font-size: .95rem; letter-spacing: .01em; }
 }
+
+/* ===== TEMA TRAMONTANA =====
+   Valores PROVISIONALES: --brand (rojo del logo) y la tipografía
+   están pendientes de confirmar con los datos del sitio. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #222222;
+  --muted: #6a6a6a;
+  --brand: #940E0E;           /* ROJO PROVISIONAL: sustituir por el del logo */
+  --accent: #940E0E;
+  --line: #e4e4e4;
+  --dark: #222222;
+  --font-body: "Helvetica Neue", Arial, sans-serif;   /* sustituir por la del sitio */
+  --font-head: var(--font-body);
+}
+body { font-family: var(--font-body); }
+
+/* Cabecera clara con el logo y filo rojo */
+header { background: #fff; color: var(--ink); border-bottom: 4px solid var(--brand); gap: 1rem; }
+header .brand-logo { height: 44px; width: auto; display: block; }
+h1 { color: var(--ink); font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 1.1rem; }
+h1::after { display: none; }
+header select { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+header select option { color: var(--ink); }
+
+/* Títulos de sección en mayúsculas, como la web oficial */
+#detail h2, #detail h3, .media-head h3 { text-transform: uppercase; letter-spacing: .05em; font-family: var(--font-head); font-weight: 700; }
+#detail h3 { color: var(--brand); }
+th { color: var(--ink); border-bottom-color: var(--brand); }
+#detail { border-left-color: var(--brand); }
+#detail a, .popup-list button, .footer-text a { color: var(--brand); }
+
+/* Botones en rojo */
+main button, #detail button { border-color: var(--brand); color: var(--brand); }
+main button:hover, #detail button:hover, #views button.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+tbody tr:hover { background: #f7f1f1; }
+tbody tr { border-left-color: var(--brand); }
+
+/* Pie oscuro con el logo de la UE en negativo */
+#site-footer { background: var(--dark); color: #d8d8d8; border-top: 4px solid var(--brand); }
+#site-footer a { color: #fff; }
