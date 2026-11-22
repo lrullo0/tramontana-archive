@@ -23,3 +23,5 @@ aside { position: fixed; right: 0; width: 420px; height: 100vh; overflow-y: auto
 }
 #detail h2 { font-size: 1.1rem; margin: .8rem 0; }
 tbody tr { cursor: pointer; }
+#detail dt { font-weight: 600; font-size: .8rem; color: #456; margin-top: .8rem; }
+#detail dd { margin: .15rem 0 0; word-break: break-word; }

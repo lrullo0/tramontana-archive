@@ -160,19 +160,37 @@ document.getElementById('clear-filters').addEventListener('click', () => {
 // Muestra el detalle de un registro
 function showDetail(row) {
   const aside = document.getElementById('detail');
-  aside.hidden = false;
+  aside.innerHTML = '';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.id = 'close-detail';
+  closeBtn.textContent = 'Cerrar';
+  closeBtn.addEventListener('click', () => {
+    aside.hidden = true;
+  });
+  aside.appendChild(closeBtn);
 
   const titleKey = cols.find(c => c.key.startsWith('Title'))?.key;
   const title = titleKey ? row[titleKey] : '';
+  const h2 = document.createElement('h2');
+  h2.textContent = title || '(sin título)';
+  aside.appendChild(h2);
 
-  aside.innerHTML = `
-    <button id="close-detail">Cerrar</button>
-    <h2>${title}</h2>
-  `;
+  const dl = document.createElement('dl');
+  for (const key of Object.keys(row)) {
+    const value = row[key];
+    if (value && value.trim() !== '') {
+      const dt = document.createElement('dt');
+      dt.textContent = key;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    }
+  }
+  aside.appendChild(dl);
 
-  document.getElementById('close-detail').addEventListener('click', () => {
-    aside.hidden = true;
-  });
+  aside.hidden = false;
 }
 
 
