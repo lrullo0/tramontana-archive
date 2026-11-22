@@ -177,13 +177,43 @@ function showDetail(row) {
   aside.appendChild(h2);
 
   const dl = document.createElement('dl');
+  
+  // Prefijos que indican campos multivalor a separar por ';'
+  const multiValuePrefixes = ['Creator', 'Contributor', 'Interviewee', 'Interpreter', 'Direction', 'Registration'];
+
   for (const key of Object.keys(row)) {
     const value = row[key];
     if (value && value.trim() !== '') {
       const dt = document.createElement('dt');
       dt.textContent = key;
       const dd = document.createElement('dd');
-      dd.textContent = value;
+
+      // Lógica para campos multivalor
+      const isMultiValue = multiValuePrefixes.some(prefix => key.startsWith(prefix));
+      if (isMultiValue && value.includes(';')) {
+        const parts = value.split(';').map(p => p.trim()).filter(p => p !== '');
+        const ul = document.createElement('ul');
+        parts.forEach(part => {
+          const li = document.createElement('li');
+          li.textContent = part;
+          ul.appendChild(li);
+        });
+        dd.appendChild(ul);
+      } 
+      // Lógica para enlace de documento
+      else if (key.startsWith('Document Location') && typeof value === 'string' && value.startsWith('http')) {
+        const a = document.createElement('a');
+        a.href = value;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'Abrir documento';
+        dd.appendChild(a);
+      } 
+      // Caso por defecto: texto plano
+      else {
+        dd.textContent = value;
+      }
+
       dl.appendChild(dt);
       dl.appendChild(dd);
     }
