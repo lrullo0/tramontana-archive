@@ -1,65 +1,95 @@
-import Papa from 'vendor/papaparse.min.js';
+// Papa Parse se carga con <script> en index.html (variable global Papa)
 
-const dataFile = 'data/Tramontana_Metadata_Binaural_Nodar_80.tsv';
-const indexFile = 'data/index.json';
+// Columnas visibles: se buscan por el inicio de la cabecera real del TSV
+const COLUMNS = [
+  { label: 'Signature', prefix: 'Signature' },
+  { label: 'Tipo', prefix: 'Document Type' },
+  { label: 'Título', prefix: 'Title' },
+  { label: 'Municipio', prefix: 'Municipality' },
+  { label: 'Lugar', prefix: 'Place' },
+  { label: 'Fecha', prefix: 'Year / Date' },
+  { label: 'Tema', prefix: 'Subject / Theme' },
+];
 
-let data = [];
-let headers = [];
+let records = [];
+let cols = [];
+let sortKey = null;
+let sortAsc = true;
 
-async function loadData() {
-    try {
-        const indexResponse = await fetch(indexFile);
-        const indexData = await indexResponse.json();
-        const file = indexData[0].file;
-        const response = await fetch(file);
-        const tsvData = await response.text();
-        headers = Papa.parse(tsvData, { header: true }).meta.fields;
-        data = Papa.parse(tsvData, { header: true }).data;
-        renderTable();
-    } catch (error) {
-        console.error('Error loading data:', error);
-    }
+// Lee data/index.json y rellena el selector de ficheros
+async function loadIndex() {
+  const res = await fetch('data/index.json');
+  const files = await res.json();
+  const select = document.getElementById('file-select');
+  files.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.file;
+    opt.textContent = f.label;
+    select.appendChild(opt);
+  });
+  select.addEventListener('change', () => loadFile(select.value));
+  if (files.length) loadFile(files[0].file);
 }
 
-function renderTable() {
-    const table = document.getElementById('data-table');
-    table.innerHTML = '';
-
-    // Create table header
-    const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-    headers.forEach(header => {
-        const th = document.createElement('th');
-        th.textContent = header;
-        th.addEventListener('click', () => sortTable(header));
-        headerRow.appendChild(th);
+// Carga y parsea un fichero de data/
+async function loadFile(file) {
+  try {
+    const res = await fetch('data/' + encodeURIComponent(file));
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' al cargar ' + file);
+    const text = await res.text();
+    const parsed = Papa.parse(text, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: file.endsWith('.tsv') ? '\t' : ''
     });
-    thead.appendChild(headerRow);
-    table.appendChild(thead);
-
-    // Create table body
-    const tbody = document.createElement('tbody');
-    data.forEach(row => {
-        const tr = document.createElement('tr');
-        headers.forEach(header => {
-            const td = document.createElement('td');
-            td.textContent = row[header] || '';
-            tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-}
-
-function sortTable(header) {
-    data.sort((a, b) => {
-        if (header === 'Fecha') {
-            return a[header].localeCompare(b[header], 'es', { numeric: true });
-        } else {
-            return a[header].localeCompare(b[header], 'es', { sensitivity: 'base' });
-        }
-    });
+    records = parsed.data;
+    const headers = parsed.meta.fields;
+    cols = COLUMNS
+      .map(c => ({ label: c.label, key: headers.find(h => h.startsWith(c.prefix)) }))
+      .filter(c => c.key);
+    sortKey = null;
     renderTable();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('count').textContent = 'Error: ' + err.message;
+  }
 }
 
-document.addEventListener('DOMContentLoaded', loadData);
+// Dibuja la tabla
+function renderTable() {
+  const table = document.getElementById('data-table');
+  table.innerHTML = '';
+
+  const thead = table.createTHead();
+  const headRow = thead.insertRow();
+  cols.forEach(c => {
+    const th = document.createElement('th');
+    const arrow = sortKey === c.key ? (sortAsc ? ' ▲' : ' ▼') : '';
+    th.textContent = c.label + arrow;
+    th.addEventListener('click', () => sortBy(c.key));
+    headRow.appendChild(th);
+  });
+
+  const tbody = table.createTBody();
+  records.forEach(row => {
+    const tr = tbody.insertRow();
+    cols.forEach(c => {
+      tr.insertCell().textContent = row[c.key] || '';
+    });
+  });
+
+  document.getElementById('count').textContent = records.length + ' registros';
+}
+
+// Ordena por una columna; segundo clic invierte el orden
+function sortBy(key) {
+  sortAsc = sortKey === key ? !sortAsc : true;
+  sortKey = key;
+  records.sort((a, b) => {
+    const r = (a[key] || '').localeCompare(b[key] || '', 'es', { numeric: true, sensitivity: 'base' });
+    return sortAsc ? r : -r;
+  });
+  renderTable();
+}
+
+document.addEventListener('DOMContentLoaded', loadIndex);
