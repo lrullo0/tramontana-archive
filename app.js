@@ -67,7 +67,10 @@ function buildFilters() {
     if (['Tipo', 'Tema', 'Municipio'].includes(c.label)) {
       const select = document.createElement('select');
       select.id = c.key + '-filter';
-      select.addEventListener('change', () => renderTable());
+      select.addEventListener('change', () => {
+        filters[c.key] = select.value;
+        renderTable();
+      });
       const optAll = document.createElement('option');
       optAll.value = '';
       optAll.textContent = 'Todos';
@@ -144,14 +147,5 @@ document.getElementById('search-input').addEventListener('input', (e) => {
   renderTable();
 });
 
-// Conecta los eventos de cambio de los filtros
-document.addEventListener('DOMContentLoaded', () => {
-  const filterSelects = document.querySelectorAll('[id$="-filter"]');
-  filterSelects.forEach(select => {
-    select.addEventListener('change', () => {
-      const key = select.id.replace('-filter', '');
-      filters[key] = select.value;
-      renderTable();
-    });
-  });
-});
+
+document.addEventListener("DOMContentLoaded", loadIndex);
