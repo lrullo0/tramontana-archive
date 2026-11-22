@@ -5,7 +5,7 @@ on:
     - cron: '0 4 * * *'
   push:
     branches:
-      - 'master'
+      - 'main'
 
 env:
   REGISTRY_DOMAIN: registry.audio-lab.org
