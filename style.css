@@ -270,7 +270,7 @@ body { font-family: var(--font-body); }
 
 /* Cabecera clara con el logo y filo rojo */
 header { background: #fff; color: var(--ink); border-bottom: 4px solid var(--brand); gap: 1rem; }
-header .brand-logo { height: 44px; width: auto; display: block; }
+header .brand-logo { height: 10vh; width: auto; max-width:150px; max-height:150px; display: block; margin:auto; }
 h1 { color: var(--ink); font-family: var(--font-head); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 1.1rem; }
 h1::after { display: none; }
 header select { background: #fff; color: var(--ink); border: 1px solid var(--line); }
