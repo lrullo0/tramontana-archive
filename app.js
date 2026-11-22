@@ -3,22 +3,22 @@
 // Columnas visibles: se buscan por el inicio de la cabecera real del TSV
 const COLUMNS = [
   { label: 'Signature', prefix: 'Signature' },
-  { label: 'Tipo', prefix: 'Document Type' },
-  { label: 'Título', prefix: 'Title' },
-  { label: 'Municipio', prefix: 'Municipality' },
-  { label: 'Lugar', prefix: 'Place' },
-  { label: 'Fecha', prefix: 'Year / Date' },
-  { label: 'Tema', prefix: 'Subject / Theme' },
+  { label: 'Type', prefix: 'Document Type' },
+  { label: 'Title', prefix: 'Title' },
+  { label: 'Municipality', prefix: 'Municipality' },
+  { label: 'Place', prefix: 'Place' },
+  { label: 'Date', prefix: 'Year / Date' },
+  { label: 'Theme', prefix: 'Subject / Theme' },
 ];
 
 // Grupos de campos para el detalle
 const DETAIL_GROUPS = [
-  { name: 'Identificación', prefixes: ['Partner', 'Signature', 'Document Type', 'Title'] },
-  { name: 'Descripción', prefixes: ['Description', 'Subject / Theme', 'Second Subject', 'Note'] },
-  { name: 'Lugar y fecha', prefixes: ['Municipality', 'Place', 'Geolocation', 'Year / Date'] },
-  { name: 'Personas', prefixes: ['Creator', 'Contributor', 'Publisher', 'Interviewee'] },
-  { name: 'Derechos y acceso', prefixes: ['Ownership', 'Public', 'License'] },
-  { name: 'Formato y archivo', prefixes: ['Language', 'Digital Format', 'Document Location'] }
+  { name: 'Identification', prefixes: ['Partner', 'Signature', 'Document Type', 'Title'] },
+  { name: 'Description', prefixes: ['Description', 'Subject / Theme', 'Second Subject', 'Note'] },
+  { name: 'Place and date', prefixes: ['Municipality', 'Place', 'Geolocation', 'Year / Date'] },
+  { name: 'People', prefixes: ['Creator', 'Contributor', 'Publisher', 'Interviewee'] },
+  { name: 'Rights and access', prefixes: ['Ownership', 'Public', 'License'] },
+  { name: 'Format and file', prefixes: ['Language', 'Digital Format', 'Document Location'] }
 ];
 
 let records = [];
@@ -56,7 +56,7 @@ async function loadIndex() {
   availableFiles = files;
   const optAll = document.createElement('option');
   optAll.value = ALL;
-  optAll.textContent = 'Todos';
+  optAll.textContent = 'All';
   select.appendChild(optAll);
   files.forEach(f => {
     const opt = document.createElement('option');
@@ -109,7 +109,7 @@ function buildFilters() {
   filtersDiv.innerHTML = '';
 
   cols.forEach(c => {
-    if (['Tipo', 'Tema', 'Municipio'].includes(c.label)) {
+    if (['Type', 'Theme', 'Municipality'].includes(c.label)) {
       const select = document.createElement('select');
       select.id = c.key + '-filter';
       select.addEventListener('change', () => {
@@ -118,7 +118,7 @@ function buildFilters() {
       });
       const optAll = document.createElement('option');
       optAll.value = '';
-      optAll.textContent = 'Todos';
+      optAll.textContent = 'All';
       select.appendChild(optAll);
 
       const uniqueValues = [...new Set(records.map(row => row[c.key]))].filter(v => v);
@@ -169,7 +169,7 @@ function renderTable() {
     const tr = tbody.insertRow();
     cols.forEach(c => {
       const cell = tr.insertCell();
-      if (c.label === 'Título') {
+      if (c.label === 'Title') {
         cell.textContent = getField(row, 'Title');
       } else {
         cell.textContent = row[c.key] || '';
@@ -178,7 +178,7 @@ function renderTable() {
     tr.addEventListener('click', () => showDetail(row));
   });
 
-  document.getElementById('count').textContent = filteredRecords.length + ' registros';
+  document.getElementById('count').textContent = filteredRecords.length + ' records';
 
   if (currentView === 'map') renderMap();
 }
@@ -200,7 +200,7 @@ document.getElementById('search-input').addEventListener('input', (e) => {
   renderTable();
 });
 
-// Conecta el evento 'click' del botón Limpiar filtros
+// Conecta el evento 'click' del botón Clear filters
 document.getElementById('clear-filters').addEventListener('click', () => {
   query = '';
   document.getElementById('search-input').value = '';
@@ -213,7 +213,7 @@ document.getElementById('clear-filters').addEventListener('click', () => {
 function groupOf(key) {
   // Si la clave contiene sufijos de tipo, es un campo específico
   if (key.includes('[Audio]') || key.includes('[Video]') || key.includes('[Image]') || key.includes('[Text]')) {
-    return 'Específicos del tipo';
+    return 'Type-specific fields';
   }
 
   for (const group of DETAIL_GROUPS) {
@@ -222,7 +222,7 @@ function groupOf(key) {
     }
   }
 
-  return 'Otros campos';
+  return 'Other fields';
 }
 
 
@@ -296,7 +296,7 @@ function downloadText(filename, text, mime) {
 // Exporta un registro a XML
 function exportRecordXml(row) {
   const sigKey = Object.keys(row).find(k => k.startsWith('Signature'));
-  const name = (sigKey && row[sigKey] ? row[sigKey] : 'registro').replace(/[^\w.-]/g, '_');
+  const name = (sigKey && row[sigKey] ? row[sigKey] : 'record').replace(/[^\w.-]/g, '_');
   downloadText(name + '.xml', recordToXml(row), 'application/xml');
 }
 
@@ -373,14 +373,14 @@ function renderMap() {
     const marker = L.marker(g.coords).addTo(markersLayer);
     const box = document.createElement('div');
     const head = document.createElement('strong');
-    head.textContent = g.rows.length + (g.rows.length === 1 ? ' registro' : ' registros');
+    head.textContent = g.rows.length + (g.rows.length === 1 ? ' record' : ' records');
     box.appendChild(head);
     const list = document.createElement('div');
     list.className = 'popup-list';
     g.rows.forEach(row => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = getField(row, 'Title') || '(sin título)';
+      b.textContent = getField(row, 'Title') || '(untitled)';
       b.addEventListener('click', () => showDetail(row));
       list.appendChild(b);
     });
@@ -394,7 +394,7 @@ function renderMap() {
 
   const shown = getFilteredRecords().length - skipped;
   document.getElementById('map-info').textContent =
-    shown + ' registros en el mapa' + (skipped ? ' (' + skipped + ' sin coordenadas válidas)' : '');
+    shown + ' records on the map' + (skipped ? ' (' + skipped + ' without valid coordinates)' : '');
 }
 
 // Muestra el detalle de un registro
@@ -404,21 +404,21 @@ function showDetail(row) {
 
   const closeBtn = document.createElement('button');
   closeBtn.id = 'close-detail';
-  closeBtn.textContent = 'Cerrar';
+  closeBtn.textContent = 'Close';
   closeBtn.addEventListener('click', () => {
     aside.hidden = true;
   });
   aside.appendChild(closeBtn);
 
   const exportBtn = document.createElement('button');
-  exportBtn.textContent = 'Exportar XML';
+  exportBtn.textContent = 'Export XML';
   exportBtn.addEventListener('click', () => exportRecordXml(row));
   aside.appendChild(exportBtn);
 
   const titleKey = cols.find(c => c.key.startsWith('Title'))?.key;
   const title = getField(row, 'Title');
   const h2 = document.createElement('h2');
-  h2.textContent = title || '(sin título)';
+  h2.textContent = title || '(untitled)';
   aside.appendChild(h2);
 
   const dl = document.createElement('dl');
@@ -458,11 +458,11 @@ function showDetail(row) {
     }
   }
 
-  // Orden de renderizado: DETAIL_GROUPS primero, luego 'Específicos del tipo' y 'Otros campos'
+  // Orden de renderizado: DETAIL_GROUPS primero, luego 'Type-specific fields' y 'Other fields'
   const renderOrder = [
     ...DETAIL_GROUPS.map(g => g.name),
-    'Específicos del tipo',
-    'Otros campos'
+    'Type-specific fields',
+    'Other fields'
   ];
 
   for (const groupName of renderOrder) {
@@ -499,7 +499,7 @@ function showDetail(row) {
         a.href = value;
         a.target = '_blank';
         a.rel = 'noopener';
-        a.textContent = 'Abrir documento';
+        a.textContent = 'Open document';
         dd.appendChild(a);
       } 
       // Caso por defecto: texto plano

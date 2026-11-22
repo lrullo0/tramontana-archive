@@ -1,32 +1,32 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Archivo Digital Tramontana</title>
+  <title>Tramontana Digital Archive</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 </head>
 <body>
   <header>
-    <h1>Archivo Digital Tramontana</h1>
-    <select id="file-select" aria-label="Fichero de datos"></select>
-    <select id="lang-select" aria-label="Idioma"></select>
+    <h1>Tramontana Digital Archive</h1>
+    <select id="file-select" aria-label="Data file"></select>
+    <select id="lang-select" aria-label="Language"></select>
   </header>
   <main>
-    <input type="search" id="search-input" placeholder="Buscar...">
+    <input type="search" id="search-input" placeholder="Search...">
     <div id="filters">
-      <button id="clear-filters" type="button">Limpiar filtros</button>
+      <button id="clear-filters" type="button">Clear filters</button>
     </div>
-    <button id="clear-filters" type="button">Limpiar filtros</button>
+    <button id="clear-filters" type="button">Clear filters</button>
     <nav id="views">
-      <button id="view-table" type="button" class="active">Tabla</button>
-      <button id="view-map" type="button">Mapa</button>
+      <button id="view-table" type="button" class="active">Table</button>
+      <button id="view-map" type="button">Map</button>
     </nav>
     <p>
       <span id="count"></span>
-      <button id="export-csv" type="button">Exportar selección (CSV)</button>
-      <button id="export-xml" type="button">Exportar selección (XML)</button>
+      <button id="export-csv" type="button">Export selection (CSV)</button>
+      <button id="export-xml" type="button">Export selection (XML)</button>
     </p>
     <div class="table-wrap"><table id="data-table"></table></div>
     <p id="map-info" hidden></p>
