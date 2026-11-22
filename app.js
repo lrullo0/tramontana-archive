@@ -16,6 +16,7 @@ let cols = [];
 let sortKey = null;
 let sortAsc = true;
 let query = '';
+let filters = {};
 
 // Lee data/index.json y rellena el selector de ficheros
 async function loadIndex() {
@@ -49,6 +50,7 @@ async function loadFile(file) {
       .map(c => ({ label: c.label, key: headers.find(h => h.startsWith(c.prefix)) }))
       .filter(c => c.key);
     sortKey = null;
+    buildFilters();
     renderTable();
   } catch (err) {
     console.error(err);
@@ -56,32 +58,53 @@ async function loadFile(file) {
   }
 }
 
-// Dibuja la tabla
-function renderTable() {
-  const table = document.getElementById('data-table');
-  table.innerHTML = '';
+// Construye los filtros
+function buildFilters() {
+  const filtersDiv = document.getElementById('filters');
+  filtersDiv.innerHTML = '';
 
-  const thead = table.createTHead();
-  const headRow = thead.insertRow();
   cols.forEach(c => {
-    const th = document.createElement('th');
-    const arrow = sortKey === c.key ? (sortAsc ? ' ▲' : ' ▼') : '';
-    th.textContent = c.label + arrow;
-    th.addEventListener('click', () => sortBy(c.key));
-    headRow.appendChild(th);
-  });
+    if (['Tipo', 'Tema', 'Municipio'].includes(c.label)) {
+      const select = document.createElement('select');
+      select.id = c.key + '-filter';
+      select.addEventListener('change', () => renderTable());
+      const optAll = document.createElement('option');
+      optAll.value = '';
+      optAll.textContent = 'Todos';
+      select.appendChild(optAll);
 
-  const tbody = table.createTBody();
-  const filteredRecords = getFilteredRecords();
-  filteredRecords.forEach(row => {
-    const tr = tbody.insertRow();
-    cols.forEach(c => {
-      tr.insertCell().textContent = row[c.key] || '';
-    });
-  });
+      const uniqueValues = [...new Set(records.map(row => row[c.key]))].filter(v => v);
+      uniqueValues.sort().forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      });
 
-  document.getElementById('count').textContent = filteredRecords.length + ' registros';
+      filtersDiv.appendChild(select);
+    }
+  });
 }
+
+// Filtra los registros que contienen el texto de la consulta y cumplen los filtros activos
+function getFilteredRecords() {
+  return records.filter(row => {
+    const text = Object.values(row).join(' ').toLowerCase();
+    if (!text.includes(query.toLowerCase())) return false;
+
+    for (const key in filters) {
+      if (filters[key] && row[key] !== filters[key]) return false;
+    }
+
+    return true;
+  });
+}
+
+// Conecta el evento 'input' del cuadro para actualizar `query` y llamar a renderTable()
+document.getElementById('search-input').addEventListener('input', (e) => {
+  query = e.target.value;
+  renderTable();
+});
 
 // Ordena por una columna; segundo clic invierte el orden
 function sortBy(key) {
@@ -93,19 +116,5 @@ function sortBy(key) {
   });
   renderTable();
 }
-
-// Filtra los registros que contienen el texto de la consulta
-function getFilteredRecords() {
-  return records.filter(row => {
-    const text = Object.values(row).join(' ').toLowerCase();
-    return text.includes(query.toLowerCase());
-  });
-}
-
-// Conecta el evento 'input' del cuadro para actualizar `query` y llamar a renderTable()
-document.getElementById('search-input').addEventListener('input', (e) => {
-  query = e.target.value;
-  renderTable();
-});
 
 document.addEventListener('DOMContentLoaded', loadIndex);
