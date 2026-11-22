@@ -144,4 +144,14 @@ document.getElementById('search-input').addEventListener('input', (e) => {
   renderTable();
 });
 
-document.addEventListener('DOMContentLoaded', loadIndex);
+// Conecta los eventos de cambio de los filtros
+document.addEventListener('DOMContentLoaded', () => {
+  const filterSelects = document.querySelectorAll('[id$="-filter"]');
+  filterSelects.forEach(select => {
+    select.addEventListener('change', () => {
+      const key = select.id.replace('-filter', '');
+      filters[key] = select.value;
+      renderTable();
+    });
+  });
+});
