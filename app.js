@@ -15,6 +15,7 @@ let records = [];
 let cols = [];
 let sortKey = null;
 let sortAsc = true;
+let query = '';
 
 // Lee data/index.json y rellena el selector de ficheros
 async function loadIndex() {
@@ -71,14 +72,15 @@ function renderTable() {
   });
 
   const tbody = table.createTBody();
-  records.forEach(row => {
+  const filteredRecords = getFilteredRecords();
+  filteredRecords.forEach(row => {
     const tr = tbody.insertRow();
     cols.forEach(c => {
       tr.insertCell().textContent = row[c.key] || '';
     });
   });
 
-  document.getElementById('count').textContent = records.length + ' registros';
+  document.getElementById('count').textContent = filteredRecords.length + ' registros';
 }
 
 // Ordena por una columna; segundo clic invierte el orden
@@ -91,5 +93,19 @@ function sortBy(key) {
   });
   renderTable();
 }
+
+// Filtra los registros que contienen el texto de la consulta
+function getFilteredRecords() {
+  return records.filter(row => {
+    const text = Object.values(row).join(' ').toLowerCase();
+    return text.includes(query.toLowerCase());
+  });
+}
+
+// Conecta el evento 'input' del cuadro para actualizar `query` y llamar a renderTable()
+document.getElementById('search-input').addEventListener('input', (e) => {
+  query = e.target.value;
+  renderTable();
+});
 
 document.addEventListener('DOMContentLoaded', loadIndex);
