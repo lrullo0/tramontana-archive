@@ -541,3 +541,119 @@ document.addEventListener("DOMContentLoaded", () => {
   loadIndex();
   initLangSelect();
 });
+
+// ---------- Modal de medios (vídeo, audio, imagen) ----------
+const MEDIA_VIDEO = ['mov', 'mp4', 'm4v', 'webm', 'ogv'];
+const MEDIA_AUDIO = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'flac'];
+const MEDIA_IMAGE = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'];
+
+// Decide cómo mostrar una URL: { kind: 'video'|'audio'|'image'|'iframe'|'link', src }
+function mediaInfo(url) {
+  let u;
+  try { u = new URL(url); } catch (e) { return { kind: 'link', src: url }; }
+  const host = u.hostname.replace(/^www\./, '');
+
+  // Dropbox: dl=0 es una página de vista previa; raw=1 sirve el fichero
+  if (host.endsWith('dropbox.com')) {
+    u.searchParams.delete('dl');
+    u.searchParams.set('raw', '1');
+  }
+
+  // Vimeo
+  let m = url.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([a-f0-9]+))?/i);
+  if (m) {
+    const h = m[2] ? '?h=' + m[2] : '';
+    return { kind: 'iframe', src: 'https://player.vimeo.com/video/' + m[1] + h };
+  }
+  // YouTube
+  m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+  if (m) return { kind: 'iframe', src: 'https://www.youtube.com/embed/' + m[1] };
+  // Google Drive
+  m = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/i);
+  if (m) return { kind: 'iframe', src: 'https://drive.google.com/file/d/' + m[1] + '/preview' };
+
+  // Fichero directo: se decide por la extensión
+  const ext = ((decodeURIComponent(u.pathname).match(/\.([A-Za-z0-9]+)$/) || [])[1] || '').toLowerCase();
+  if (MEDIA_VIDEO.includes(ext)) return { kind: 'video', src: u.href };
+  if (MEDIA_AUDIO.includes(ext)) return { kind: 'audio', src: u.href };
+  if (MEDIA_IMAGE.includes(ext)) return { kind: 'image', src: u.href };
+  return { kind: 'link', src: url };
+}
+
+let mediaReturnFocus = null;
+
+function closeMedia() {
+  const modal = document.getElementById('media-modal');
+  const body = document.getElementById('media-body');
+  body.querySelectorAll('video, audio').forEach(el => el.pause());
+  body.innerHTML = '';              // al quitar el elemento se detiene la reproducción
+  modal.hidden = true;
+  if (mediaReturnFocus) mediaReturnFocus.focus();
+}
+
+function mediaMessage(body, original) {
+  body.innerHTML = '';
+  const p = document.createElement('p');
+  p.className = 'media-msg';
+  p.append('This file cannot be played here (the browser may not support the format, or the link is not a direct file). ');
+  const a = document.createElement('a');
+  a.href = original; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = 'Open it in a new tab';
+  p.append(a, '.');
+  body.appendChild(p);
+}
+
+function openMedia(url, title) {
+  const modal = document.getElementById('media-modal');
+  const body = document.getElementById('media-body');
+  const info = mediaInfo(url);
+
+  mediaReturnFocus = document.activeElement;
+  document.getElementById('media-title').textContent = title || '';
+  document.getElementById('media-open').href = url;
+  body.innerHTML = '';
+
+  let el = null;
+  if (info.kind === 'video' || info.kind === 'audio') {
+    el = document.createElement(info.kind);
+    el.controls = true;
+    el.preload = 'metadata';
+    if (info.kind === 'video') el.playsInline = true;
+    el.src = info.src;
+    el.addEventListener('error', () => mediaMessage(body, url));
+  } else if (info.kind === 'image') {
+    el = document.createElement('img');
+    el.alt = title || '';
+    el.referrerPolicy = 'no-referrer';   // evita el bloqueo anti-hotlinking
+    el.src = info.src;
+    el.addEventListener('error', () => mediaMessage(body, url));
+  } else if (info.kind === 'iframe') {
+    el = document.createElement('iframe');
+    el.referrerPolicy = 'strict-origin-when-cross-origin';   // YouTube lo necesita
+    el.src = info.src;
+    el.allow = 'autoplay; fullscreen; picture-in-picture';
+    el.allowFullscreen = true;
+  }
+
+  if (el) body.appendChild(el); else mediaMessage(body, url);
+  modal.hidden = false;
+  document.getElementById('media-close').focus();
+}
+
+function initMediaModal() {
+  const modal = document.getElementById('media-modal');
+  document.getElementById('media-close').addEventListener('click', closeMedia);
+  // Clic en el fondo oscuro (fuera de la caja) cierra
+  modal.addEventListener('click', e => { if (e.target === modal) closeMedia(); });
+  // Escape cierra
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeMedia(); });
+  // Intercepta el enlace "Open document" del panel de detalle
+  document.getElementById('detail').addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a || a.textContent.trim() !== 'Open document') return;
+    e.preventDefault();
+    const h2 = document.querySelector('#detail h2');
+    openMedia(a.href, h2 ? h2.textContent : '');
+  });
+}
+document.addEventListener('DOMContentLoaded', initMediaModal);
