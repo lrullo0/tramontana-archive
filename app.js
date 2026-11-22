@@ -29,6 +29,9 @@ let query = '';
 let filters = {};
 let lang = 'Original';
 let geocache = {};
+const ALL = '__all__';
+let availableFiles = [];
+let allHeaders = [];
 
 // Devuelve el valor de la primera clave que empiece por base y contenga la palabra de lang
 function getField(row, base) {
@@ -50,6 +53,11 @@ async function loadIndex() {
   const res = await fetch('data/index.json');
   const files = await res.json();
   const select = document.getElementById('file-select');
+  availableFiles = files;
+  const optAll = document.createElement('option');
+  optAll.value = ALL;
+  optAll.textContent = 'Todos';
+  select.appendChild(optAll);
   files.forEach(f => {
     const opt = document.createElement('option');
     opt.value = f.file;
@@ -57,24 +65,34 @@ async function loadIndex() {
     select.appendChild(opt);
   });
   select.addEventListener('change', () => loadFile(select.value));
-  if (files.length) loadFile(files[0].file);
+  select.value = ALL;
+  loadFile(ALL);
 }
 
-// Carga y parsea un fichero de data/
+// Descarga y parsea un TSV de data/
+async function fetchRecords(file) {
+  const res = await fetch('data/' + encodeURIComponent(file));
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' al cargar ' + file);
+  const text = await res.text();
+  const parsed = Papa.parse(text, {
+    header: true,
+    skipEmptyLines: true,
+    delimiter: file.endsWith('.tsv') ? '\t' : ''
+  });
+  return { rows: parsed.data, headers: parsed.meta.fields };
+}
+
+// Carga un fichero, o todos si file === ALL
 async function loadFile(file) {
   try {
-    const res = await fetch('data/' + encodeURIComponent(file));
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' al cargar ' + file);
-    const text = await res.text();
-    const parsed = Papa.parse(text, {
-      header: true,
-      skipEmptyLines: true,
-      delimiter: file.endsWith('.tsv') ? '\t' : ''
-    });
-    records = parsed.data;
-    const headers = parsed.meta.fields;
+    const names = file === ALL ? availableFiles.map(f => f.file) : [file];
+    const results = await Promise.all(names.map(fetchRecords));
+
+    records = results.flatMap(r => r.rows);
+    allHeaders = [...new Set(results.flatMap(r => r.headers))];
+
     cols = COLUMNS
-      .map(c => ({ label: c.label, key: headers.find(h => h.startsWith(c.prefix)) }))
+      .map(c => ({ label: c.label, key: allHeaders.find(h => h.startsWith(c.prefix)) }))
       .filter(c => c.key);
     sortKey = null;
     buildFilters();
@@ -286,7 +304,7 @@ function exportRecordXml(row) {
 function exportSelectionCsv() {
   const rows = getFilteredRecords();
   if (!rows.length) return;
-  const columns = Object.keys(records[0]).filter(k => k !== '__parsed_extra');
+  const columns = allHeaders;
   const csv = Papa.unparse(rows, { columns: columns });
   downloadText('tramontana_seleccion.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
 }
