@@ -100,11 +100,32 @@ function getFilteredRecords() {
   });
 }
 
-// Conecta el evento 'input' del cuadro para actualizar `query` y llamar a renderTable()
-document.getElementById('search-input').addEventListener('input', (e) => {
-  query = e.target.value;
-  renderTable();
-});
+// Dibuja la tabla
+function renderTable() {
+  const table = document.getElementById('data-table');
+  table.innerHTML = '';
+
+  const thead = table.createTHead();
+  const headRow = thead.insertRow();
+  cols.forEach(c => {
+    const th = document.createElement('th');
+    const arrow = sortKey === c.key ? (sortAsc ? ' ▲' : ' ▼') : '';
+    th.textContent = c.label + arrow;
+    th.addEventListener('click', () => sortBy(c.key));
+    headRow.appendChild(th);
+  });
+
+  const tbody = table.createTBody();
+  const filteredRecords = getFilteredRecords();
+  filteredRecords.forEach(row => {
+    const tr = tbody.insertRow();
+    cols.forEach(c => {
+      tr.insertCell().textContent = row[c.key] || '';
+    });
+  });
+
+  document.getElementById('count').textContent = filteredRecords.length + ' registros';
+}
 
 // Ordena por una columna; segundo clic invierte el orden
 function sortBy(key) {
@@ -116,5 +137,11 @@ function sortBy(key) {
   });
   renderTable();
 }
+
+// Conecta el evento 'input' del cuadro para actualizar `query` y llamar a renderTable()
+document.getElementById('search-input').addEventListener('input', (e) => {
+  query = e.target.value;
+  renderTable();
+});
 
 document.addEventListener('DOMContentLoaded', loadIndex);
