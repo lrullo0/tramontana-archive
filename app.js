@@ -27,7 +27,40 @@ let sortKey = null;
 let sortAsc = true;
 let query = '';
 let filters = {};
+let lang = 'Original';
 
+// Devuelve el valor de la primera clave que empiece por base y contenga la palabra de lang
+function getField(row, base) {
+  const keys = Object.keys(row).filter(k => k.startsWith(base));
+  // 1. el idioma elegido, si tiene valor
+  const wanted = keys.find(k => k.includes(lang) && (row[k] || '').trim());
+  if (wanted) return row[wanted].trim();
+  // 2. si no, el primero que tenga valor (el original)
+  const fallback = keys.find(k => (row[k] || '').trim());
+  return fallback ? row[fallback].trim() : '';
+}
+//function getField(row, base) {
+//  const langSuffixes = ['Original', 'English', 'French'];
+//  const basePrefix = base.toLowerCase();
+//  
+//  // Buscar primero por el idioma seleccionado
+//  for (const suffix of langSuffixes) {
+//    const target = base + ' - ' + suffix;
+//    if (row[target] && row[target].trim() !== '') {
+//      return row[target];
+//    }
+//  }
+//  
+//  // Si no hay coincidencia con el idioma, buscar cualquier variante no vacía
+//  for (const key of Object.keys(row)) {
+//    if (key.toLowerCase().startsWith(basePrefix) && row[key].trim() !== '') {
+//      return row[key];
+//    }
+//  }
+//  
+//  return '';
+//}
+//
 // Lee data/index.json y rellena el selector de ficheros
 async function loadIndex() {
   const res = await fetch('data/index.json');
@@ -133,7 +166,12 @@ function renderTable() {
   filteredRecords.forEach(row => {
     const tr = tbody.insertRow();
     cols.forEach(c => {
-      tr.insertCell().textContent = row[c.key] || '';
+      const cell = tr.insertCell();
+      if (c.label === 'Título') {
+        cell.textContent = getField(row, 'Title');
+      } else {
+        cell.textContent = row[c.key] || '';
+      }
     });
     tr.addEventListener('click', () => showDetail(row));
   });
@@ -197,7 +235,7 @@ function showDetail(row) {
   aside.appendChild(closeBtn);
 
   const titleKey = cols.find(c => c.key.startsWith('Title'))?.key;
-  const title = titleKey ? row[titleKey] : '';
+  const title = getField(row, 'Title');
   const h2 = document.createElement('h2');
   h2.textContent = title || '(sin título)';
   aside.appendChild(h2);
@@ -207,10 +245,29 @@ function showDetail(row) {
   // Prefijos que indican campos multivalor a separar por ';'
   const multiValuePrefixes = ['Creator', 'Contributor', 'Interviewee', 'Interpreter', 'Direction', 'Registration'];
 
+  // Obtener los valores de referencia para Title y Description
+  const titleValue = getField(row, 'Title');
+  const descriptionValue = getField(row, 'Description');
+
   // Recopilar campos por grupo
   const groups = {};
   for (const key of Object.keys(row)) {
     const value = row[key];
+    
+    // Omitir claves de Title o Description si su valor es distinto del seleccionado
+    if ((key.startsWith('Title -') || key.startsWith('Title ')) && value !== titleValue) continue;
+    if ((key.startsWith('Description -') || key.startsWith('Description ')) && value !== descriptionValue) continue;
+    
+    // No omitir 'Note'
+    if (key.includes('Note')) {
+      const groupName = groupOf(key);
+      if (!groups[groupName]) {
+        groups[groupName] = [];
+      }
+      groups[groupName].push({ key, value });
+      continue;
+    }
+
     if (value && value.trim() !== '') {
       const groupName = groupOf(key);
       if (!groups[groupName]) {
@@ -279,5 +336,23 @@ function showDetail(row) {
   aside.hidden = false;
 }
 
+// Inicializa el selector de idioma
+function initLangSelect() {
+  const select = document.getElementById('lang-select');
+  const options = ['Original', 'English', 'French'];
+  options.forEach(opt => {
+    const el = document.createElement('option');
+    el.value = opt;
+    el.textContent = opt === 'French' ? 'Français' : opt;
+    select.appendChild(el);
+  });
+  select.addEventListener('change', (e) => {
+    lang = e.target.value;
+    renderTable();
+  });
+}
 
-document.addEventListener("DOMContentLoaded", loadIndex);
+document.addEventListener("DOMContentLoaded", () => {
+  loadIndex();
+  initLangSelect();
+});
