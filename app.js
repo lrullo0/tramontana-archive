@@ -39,28 +39,7 @@ function getField(row, base) {
   const fallback = keys.find(k => (row[k] || '').trim());
   return fallback ? row[fallback].trim() : '';
 }
-//function getField(row, base) {
-//  const langSuffixes = ['Original', 'English', 'French'];
-//  const basePrefix = base.toLowerCase();
-//  
-//  // Buscar primero por el idioma seleccionado
-//  for (const suffix of langSuffixes) {
-//    const target = base + ' - ' + suffix;
-//    if (row[target] && row[target].trim() !== '') {
-//      return row[target];
-//    }
-//  }
-//  
-//  // Si no hay coincidencia con el idioma, buscar cualquier variante no vacía
-//  for (const key of Object.keys(row)) {
-//    if (key.toLowerCase().startsWith(basePrefix) && row[key].trim() !== '') {
-//      return row[key];
-//    }
-//  }
-//  
-//  return '';
-//}
-//
+
 // Lee data/index.json y rellena el selector de ficheros
 async function loadIndex() {
   const res = await fetch('data/index.json');
@@ -221,6 +200,71 @@ function groupOf(key) {
   return 'Otros campos';
 }
 
+
+// Escapa los caracteres especiales de XML
+function xmlEscape(text) {
+  return String(text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+// Campos cuyos valores separados por ';' son personas o términos distintos
+const MULTI_PREFIXES = ['Creator', 'Contributor', 'Interviewee', 'Interpreter',
+  'Direction', 'Registration', 'Second Subject', 'Subject'];
+
+// Devuelve el nombre del elemento XML de una cabecera, o '' si no tiene
+function xmlElementOf(key) {
+  const m = key.match(/\((dcterms|dc):([A-Za-z.]+)/);
+  if (m) {
+    if (m[2] === 'coverage.spatial') return 'dcterms:spatial';
+    return m[1] + ':' + m[2];
+  }
+  if (key.startsWith('Second Subject')) return 'dc:subject';
+  if (key.startsWith('Document Location')) return 'dc:relation';
+  return '';
+}
+
+// Construye el XML Dublin Core de un registro
+function recordToXml(row) {
+  const lines = [];
+  Object.keys(row).forEach(key => {
+    const value = (row[key] || '').trim();
+    const el = xmlElementOf(key);
+    if (!value || !el) return;
+
+    let attr = '';
+    if (key.includes('English')) attr = ' xml:lang="en"';
+    else if (key.includes('French')) attr = ' xml:lang="fr"';
+
+    const isMulti = MULTI_PREFIXES.some(p => key.startsWith(p));
+    const parts = isMulti ? value.split(';').map(s => s.trim()).filter(Boolean) : [value];
+    parts.forEach(p => lines.push('  <' + el + attr + '>' + xmlEscape(p) + '</' + el + '>'));
+  });
+
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<record xmlns:dc="http://purl.org/dc/elements/1.1/" ' +
+    'xmlns:dcterms="http://purl.org/dc/terms/" ' +
+    'xmlns:xml="http://www.w3.org/XML/1998/namespace">\n' +
+    lines.join('\n') + '\n</record>\n';
+}
+
+// Descarga un texto como fichero
+function downloadText(filename, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Exporta un registro a XML
+function exportRecordXml(row) {
+  const sigKey = Object.keys(row).find(k => k.startsWith('Signature'));
+  const name = (sigKey && row[sigKey] ? row[sigKey] : 'registro').replace(/[^\w.-]/g, '_');
+  downloadText(name + '.xml', recordToXml(row), 'application/xml');
+}
+
 // Muestra el detalle de un registro
 function showDetail(row) {
   const aside = document.getElementById('detail');
@@ -233,6 +277,11 @@ function showDetail(row) {
     aside.hidden = true;
   });
   aside.appendChild(closeBtn);
+
+  const exportBtn = document.createElement('button');
+  exportBtn.textContent = 'Exportar XML';
+  exportBtn.addEventListener('click', () => exportRecordXml(row));
+  aside.appendChild(exportBtn);
 
   const titleKey = cols.find(c => c.key.startsWith('Title'))?.key;
   const title = getField(row, 'Title');
