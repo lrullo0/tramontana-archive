@@ -2,6 +2,7 @@
 
 // Columnas visibles: se buscan por el inicio de la cabecera real del TSV
 const COLUMNS = [
+  { label: 'Country', prefix: 'Country' },
   { label: 'Signature', prefix: 'Signature' },
   { label: 'Type', prefix: 'Document Type' },
   { label: 'Title', prefix: 'Title' },
